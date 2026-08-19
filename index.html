@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Suby Sub Adventure</title>
+
+<style>
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #111;
+    overflow: hidden;
+}
+
+#game {
+    width: 100vw;
+    height: 100vh;
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(#65cfff, #dff8ff);
+}
+
+/* Jalan */
+.road {
+    position: absolute;
+    bottom: 0;
+    left: 10%;
+    width: 80%;
+    height: 75%;
+    background: #444;
+    transform: perspective(300px) rotateX(15deg);
+    transform-origin: bottom;
+}
+
+.line {
+    position: absolute;
+    bottom: 0;
+    width: 8px;
+    height: 100%;
+    background: white;
+    opacity: .7;
+}
+
+.line1 { left: 33%; }
+.line2 { left: 66%; }
+
+/* Karakter */
+#player {
+    position: absolute;
+    width: 55px;
+    height: 65px;
+    bottom: 80px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 50px;
+    z-index: 5;
+}
+
+/* Objek */
+.object {
+    position: absolute;
+    font-size: 42px;
+    z-index: 4;
+}
+
+.coin {
+    color: gold;
+    font-size: 35px;
+}
+
+/* Tampilan */
+#score {
+    position: absolute;
+    top: 15px;
+    left: 15px;
+    color: white;
+    font-size: 22px;
+    font-weight: bold;
+    z-index: 10;
+}
+
+#menu {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,.65);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    color: white;
+    z-index: 20;
+}
+
+#menu h1 {
+    font-size: 42px;
+    margin-bottom: 10px;
+}
+
+#menu p {
+    margin-bottom: 20px;
+}
+
+button {
+    border: none;
+    padding: 14px 35px;
+    border-radius: 12px;
+    background: #ffcc00;
+    font-size: 18px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+#controls {
+    position: absolute;
+    bottom: 20px;
+    width: 100%;
+    display: flex;
+    justify-content: space-around;
+    z-index: 15;
+}
+
+.control {
+    width: 70px;
+    height: 55px;
+    background: rgba(255,255,255,.7);
+    border-radius: 15px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 25px;
+}
+</style>
+</head>
+
+<body>
+
+<div id="game">
+
+    <div id="score">Skor: 0 | Koin: 0</div>
+
+    <div class="road">
+        <div class="line line1"></div>
+        <div class="line line2"></div>
+    </div>
+
+    <div id="player">🏃</div>
+
+    <div id="menu">
+        <h1>🏃 SUBY SUB</h1>
+        <p>Lari, hindari rintangan dan kumpulkan koin!</p>
+        <button onclick="startGame()">MULAI GAME</button>
+    </div>
+
+    <div id="controls">
+        <div class="control" onclick="moveLeft()">⬅️</div>
+        <div class="control" onclick="jump()">⬆️</div>
+        <div class="control" onclick="moveRight()">➡️</div>
+    </div>
+
+</div>
+
+<script>
+const player = document.getElementById("player");
+const game = document.getElementById("game");
+const scoreText = document.getElementById("score");
+const menu = document.getElementById("menu");
+
+let lane = 1;
+let score = 0;
+let coins = 0;
+let playing = false;
+let speed = 6;
+
+const lanes = ["25%", "50%", "75%"];
+
+function startGame() {
+    menu.style.display = "none";
+    playing = true;
+    score = 0;
+    coins = 0;
+    lane = 1;
+    speed = 6;
+
+    player.style.left = lanes[lane];
+
+    document.querySelectorAll(".object").forEach(o => o.remove());
+
+    gameLoop();
+    spawnObject();
+}
+
+function moveLeft() {
+    if (!playing) return;
+
+    if (lane > 0) {
+        lane--;
+        player.style.left = lanes[lane];
+    }
+}
+
+function moveRight() {
+    if (!playing) return;
+
+    if (lane < 2) {
+        lane++;
+        player.style.left = lanes[lane];
+    }
+}
+
+function jump() {
+    if (!playing) return;
+
+    player.style.bottom = "180px";
+
+    setTimeout(() => {
+        player.style.bottom = "80px";
+    }, 500);
+}
+
+document.addEventListener("keydown", e => {
+    if (e.key === "ArrowLeft") moveLeft();
+    if (e.key === "ArrowRight") moveRight();
+    if (e.key === "ArrowUp" || e.key === " ") jump();
+});
+
+function spawnObject() {
+
+    if (!playing) return;
+
+    let object = document.createElement("div");
+    object.classList.add("object");
+
+    let isCoin = Math.random() > 0.45;
+
+    object.innerHTML = isCoin ? "🪙" : "🚧";
+
+    if (isCoin) object.classList.add("coin");
+
+    let randomLane = Math.floor(Math.random() * 3);
+    object.style.left = lanes[randomLane];
+    object.style.top = "-60px";
+
+    game.appendChild(object);
+
+    let position = -60;
+
+    let move = setInterval(() => {
+
+        if (!playing) {
+            clearInterval(move);
+            object.remove();
+            return;
+        }
+
+        position += speed;
+        object.style.top = position + "px";
+
+        let p = player.getBoundingClientRect();
+        let o = object.getBoundingClientRect();
+
+        if (
+            p.left < o.right &&
+            p.right > o.left &&
+            p.top < o.bottom &&
+            p.bottom > o.top
+        ) {
+
+            if (isCoin) {
+                coins++;
+                object.remove();
+                clearInterval(move);
+            } else {
+                gameOver();
+                clearInterval(move);
+            }
+        }
+
+        if (position > window.innerHeight) {
+            object.remove();
+            clearInterval(move);
+        }
+
+    }, 30);
+
+    setTimeout(spawnObject, 900);
+}
+
+function gameLoop() {
+    if (!playing) return;
+
+    score++;
+    
+    if (score % 500 === 0) {
+        speed += 1;
+    }
+
+    scoreText.innerHTML =
+        "Skor: " + score + " | 🪙 Koin: " + coins;
+
+    requestAnimationFrame(gameLoop);
+}
+
+function gameOver() {
+    playing = false;
+
+    menu.style.display = "flex";
+
+    menu.innerHTML = `
+        <h1>GAME OVER</h1>
+        <p>Skor kamu: ${score}</p>
+        <p>🪙 Koin: ${coins}</p>
+        <br>
+        <button onclick="startGame()">MAIN LAGI</button>
+    `;
+}
+</script>
+
+</body>
+</html>
